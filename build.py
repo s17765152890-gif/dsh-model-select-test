@@ -31,20 +31,29 @@ DEFAULTS_HINT = (
 )
 OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib", "client.js")
 
-OLD_ID = '"@deepseek-ai/dsh-client-ui-model-selection"'
-NEW_ID = '"dsh-model-select-test"'
+# The shipped bundle has changed quoting between releases: 0.2.2-rc.1 used
+# double quotes around the module id, 0.2.2-rc.3 uses backticks. Matching the
+# bare name keeps this script working across both, and the injected text keeps
+# whatever delimiter the source already had.
+OLD_ID = "@deepseek-ai/dsh-client-ui-model-selection"
+NEW_ID = "dsh-model-select-test"
 
-ROW_ANCHOR = "children: model.name"
-ROW_SPLIT = "}), (0, react_jsx_runtime.jsx)(\"span\", {"
-ROW_INJECT = "}), ...dshModelTestCells(group, model), (0, react_jsx_runtime.jsx)(\"span\", {"
+# Model row (0.2.2-rc.3): the option button's children array closes with
+# "]},model.id)" — spreading the test cells just before the closing bracket puts
+# them after the model name and before the selected check mark.
+ROW_ANCHOR = "]},model.id)"
+ROW_SPLIT = "]},model.id)"
+ROW_INJECT = ",...dshModelTestCells(group,model)]},model.id)"
 
-GROUP_ANCHOR = "filteredGroups.map((group) => {"
-GROUP_RETURN = "return (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.MenuGroup, {"
-GROUP_RETURN_NEW = "return dshModelTestGroup(group, () => load(), (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.MenuGroup, {"
-GROUP_CLOSE = "}, group.id);"
-GROUP_CLOSE_NEW = "}, group.id));"
+# Group header (0.2.2-rc.3), minified: `filteredGroups.map(group=>{` opens the
+# group and the MenuGroup call closes with `},group.id)`.
+GROUP_ANCHOR = "filteredGroups.map(group=>{"
+GROUP_RETURN = "return(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.MenuGroup,{"
+GROUP_RETURN_NEW = "return dshModelTestGroup(group,()=>load(),(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.MenuGroup,{"
+GROUP_CLOSE = "},group.id)"
+GROUP_CLOSE_NEW = "},group.id))"
 
-TAIL_ANCHOR = "exports.ModelDirectory = ModelDirectory;"
+TAIL_ANCHOR = "exports.ModelDirectory=ModelDirectory;"
 
 HELPER_REGION = r"""
 		//#region dsh-model-select-test: inline per-model connectivity tests

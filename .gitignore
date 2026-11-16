@@ -6,3 +6,4 @@ Thumbs.db
 .vscode/
 coverage/
 __pycache__/
+.build/
