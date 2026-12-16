@@ -335,6 +335,27 @@ def main() -> None:
         raise SystemExit(f"loader id not at the head (at {id_at})")
     text = text[:id_at] + NEW_ID + text[id_at + len(OLD_ID):]
 
+    # Intel desktop 0.2.1-rc.4 ships the readable build, not the minified
+    # 0.2.2 bundle. Patch its own model directory so host APIs stay matched.
+    if "filteredGroups.map((group) => {" in text:
+        row = "})]"+ "\n" + "\t" * 12 + "}, model.id);"
+        group = "return (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.MenuGroup, {"
+        close = "}, group.id);"
+        end = "exports.ModelDirectory = ModelDirectory;"
+        for needle, replacement in (
+            (row, row.replace("})]", "}), ...dshModelTestCells(group, model),]")),
+            (group, group.replace("return ", "return dshModelTestGroup(group, reload, ")),
+            (close, "}, group.id));"),
+            (end, HELPER_REGION + end),
+        ):
+            find_unique(text, needle)
+            text = text.replace(needle, replacement, 1)
+        os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
+        with open(OUTPUT, "w", encoding="utf8", newline="\n") as fh:
+            fh.write(text)
+        print("Built model menu for Intel desktop 0.2.1-rc.4")
+        return
+
     # 2. per-row test cells
     row_at = find_unique(text, ROW_ANCHOR)
     split_at = text.find(ROW_SPLIT, row_at)
