@@ -22,6 +22,7 @@ The default source is this profile's installed copy; the extracted asar copy is
 the fallback. The script fails loudly when an anchor is not unique.
 """
 import os
+import re
 import sys
 
 DEFAULTS_HINT = (
@@ -45,11 +46,14 @@ ROW_ANCHOR = "]},model.id)"
 ROW_SPLIT = "]},model.id)"
 ROW_INJECT = ",...dshModelTestCells(group,model)]},model.id)"
 
-# Group header (0.2.2-rc.3), minified: `filteredGroups.map(group=>{` opens the
-# group and the MenuGroup call closes with `},group.id)`.
+# Group header. Up to 0.2.2-rc.3 the menu group call used the `_primitives` module alias;
+# 0.3.0-rc.4 renamed it to `_primitives_client` and moved the group map one level. The
+# exact 0.2.x string is still tried first; otherwise the MenuGroup return is located by
+# pattern so the alias does not have to be hard-coded again.
 GROUP_ANCHOR = "filteredGroups.map(group=>{"
 GROUP_RETURN = "return(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.MenuGroup,{"
-GROUP_RETURN_NEW = "return dshModelTestGroup(group,()=>load(),(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.MenuGroup,{"
+GROUP_RETURN_RE = re.compile(r"return\(0,react_jsx_runtime\.jsx\)\([\w$.]+\.MenuGroup,\{")
+GROUP_RETURN_PREFIX = "return dshModelTestGroup(group,()=>load(),"
 GROUP_CLOSE = "},group.id)"
 GROUP_CLOSE_NEW = "},group.id))"
 
@@ -346,8 +350,11 @@ def main() -> None:
     group_at = find_unique(text, GROUP_ANCHOR)
     group_return_at = text.find(GROUP_RETURN, group_at)
     if group_return_at < 0:
-        raise SystemExit("MenuGroup return not found after the group map")
-    text = text[:group_return_at] + GROUP_RETURN_NEW + text[group_return_at + len(GROUP_RETURN):]
+        match = GROUP_RETURN_RE.search(text, group_at)
+        if match is None:
+            raise SystemExit("MenuGroup return not found after the group map")
+        group_return_at = match.start()
+    text = text[:group_return_at] + GROUP_RETURN_PREFIX + text[group_return_at + len("return"):]
     close_at = find_unique(text, GROUP_CLOSE, group_return_at)
     text = text[:close_at] + GROUP_CLOSE_NEW + text[close_at + len(GROUP_CLOSE):]
 

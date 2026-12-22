@@ -1,6 +1,6 @@
 {
   "name": "dsh-model-select-test",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "DeepSeek Harness plugin: inline per-model connectivity test buttons and a one-click catalog update button in the composer model menu (patched derivative of @deepseek-ai/dsh-client-ui-model-selection).",
   "license": "MIT",
   "type": "module",
@@ -32,6 +32,6 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.3"
+    "dsh": ">=0.3.0-rc.4"
   }
 }

@@ -91,9 +91,10 @@ MIT。`lib/client.js` 是基于 `@deepseek-ai/dsh-client-ui-model-selection`（M
 `lib/client.js` 是从当前 DSH 里 shipped 的 `@deepseek-ai/dsh-client-ui-model-selection`
 **整份复制 + 定点插入**得来的衍生 bundle，因此它与 DSH 的具体版本绑定：
 
-- 本版（0.2.1）基于 **DSH 0.2.2-rc.3** 的 shipped bundle 构建，`engines.dsh` 声明 `>=0.2.2-rc.3`。
+- 本版（0.2.2）基于 **DSH 0.3.0-rc.4** 的 shipped bundle 构建，`engines.dsh` 声明 `>=0.3.0-rc.4`。
 - DSH 升级后，shipped bundle 的压缩格式与结构会变（例如 0.2.2-rc.1 → rc.3 去掉了
-  `useAnchoredPosition`、把 `children: model.name` 改成了完全不同的排列），旧副本会失效。
+  `useAnchoredPosition`、把 `children: model.name` 改成了完全不同的排列；0.2.2-rc.3 → 0.3.0-rc.4
+  把 `MenuGroup` 的模块别名改成 `_primitives_client`、分组映射重排），旧副本会失效。
 - 失效时典型症状：**底部模型选择按钮整个消失**（模块渲染抛错），而其他插件仍正常。
 
 ### 升级 DSH 后如何重建
@@ -102,12 +103,13 @@ MIT。`lib/client.js` 是基于 `@deepseek-ai/dsh-client-ui-model-selection`（M
 
 ```bash
 # 1. 取出 shipped client.js（路径示例，版本号以实际为准）
-node asar-extract.cjs "%LOCALAPPDATA%\\..\\DeepSeek Harness\\resources\\app.asar" \
-  get "dsh/node_modules/@deepseek-ai/dsh-client-ui-model-selection/lib/client.js" rc3-client.js
+asar extract-file "<DeepSeek Harness>/resources/app.asar" \
+  "dsh/node_modules/@deepseek-ai/dsh-client-ui-model-selection/lib/client.js"
 
 # 2. 重建（锚点不匹配时 build.py 会直接报错，不会产出半成品）
-python build.py rc3-client.js
+python build.py client.js
 ```
 
 build.py 会校验每个锚点**必须唯一**，任何一处对不上就退出并说明缺哪个锚点，
-不会静默跳过。适配 rc.3 所需的四处锚点已写进脚本常量。
+不会静默跳过。适配 rc.4 所需的四处锚点已写进脚本常量；分组渲染的 `MenuGroup`
+调用按模式匹配模块别名，升级若再改别名无需改动即可命中。
